@@ -46,7 +46,10 @@ export default async function TitlePage(props: Props) {
           <h1>{title.name}</h1>
           {others.map((name) => <p key={name} className="soft"><bdi>{name}</bdi></p>)}
         </header>
-        <TitleActions t={t} id={title.id} />
+        <TitleActions t={t} title={title} />
+        {title.score && (
+          <p>{t.score}: <strong>{title.score}/100</strong>{title.popularity ? ` (${title.popularity.toLocaleString(site.language)} ${t.users})` : ""}</p>
+        )}
         {title.description && <section className="stack"><h2>{t.about}</h2><p className="prose" dir="auto">{title.description}</p></section>}
         <AdPlace t={t} ads={site.ads} place="content" />
         <Episodes t={t} id={title.id} total={title.episodes || 1} current={0} />

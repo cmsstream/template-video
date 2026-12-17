@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BrowserSearch } from "@/components/browser-search";
 import { Pages, Shelf } from "@/components/shelf";
 import { catalog, getSite, number, type TitleList } from "@/lib/site";
 import { words } from "@/lib/text";
@@ -17,6 +18,17 @@ export default async function Search({ searchParams }: Props) {
   const page = number(query.page, 100) ?? 1;
   if (q.length < 2) return <h1>{t.searchFor}</h1>;
   const text = encodeURIComponent(q);
+  if (site.search) {
+    // The works of creators come from the CMS (no API call). The other titles come from AniList, in the browser.
+    const own = page === 1 ? await catalog<TitleList>(site, `own?category=${site.category}&q=${text}`) : null;
+    return (
+      <>
+        <h1>{t.results} <bdi>{q}</bdi></h1>
+        {!!own?.titles.length && <Shelf titles={own.titles} brand={site.color} />}
+        <BrowserSearch key={`${q}-${page}`} t={t} site={site} q={q} page={page} />
+      </>
+    );
+  }
   const list = await catalog<TitleList>(site, `search?category=${site.category}&q=${text}&page=${page}`);
   return (
     <>

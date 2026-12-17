@@ -1,25 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { toggleSaved, useLists } from "@/lib/local";
 import type { Title } from "@/lib/site";
 import type { Words } from "@/lib/text";
 import { Shelf } from "./shelf";
 
-export const api = (path: string, method = "GET", data?: object) =>
-  fetch(`/api/user/${path}`, {
-    method,
-    ...(data && { body: JSON.stringify(data), headers: { "Content-Type": "application/json" } }),
-  });
-
-// Public pages are the same for all visitors. The browser adds what is personal.
 const nothing = () => () => {};
 const cookie = (name: string) => document.cookie.split("; ").some((part) => part === `${name}=1`);
-export const useCookie = (name: string) => useSyncExternalStore(nothing, () => cookie(name), () => false);
-
-export function AccountLink({ t }: { t: Words }) {
-  const user = useCookie("user");
-  return <Link href={user ? "/me" : "/login"} prefetch={false}>{user ? t.account : t.login}</Link>;
-}
+const useCookie = (name: string) => useSyncExternalStore(nothing, () => cookie(name), () => false);
 
 export function AgeGate({ t }: { t: Words }) {
   const known = useCookie("adult");
@@ -52,118 +41,40 @@ export function AgeGate({ t }: { t: Words }) {
   );
 }
 
-export function AccountForm({ t, kind }: { t: Words; kind: "login" | "register" }) {
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function send(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = Object.fromEntries(new FormData(event.currentTarget));
-    setBusy(true);
-    setError("");
-    try {
-      const response = await api(kind, "POST", data);
-      if (response.ok) return location.assign("/me");
-      const { detail } = await response.json();
-      setError(typeof detail === "string" && detail in t ? t[detail as keyof Words] : t.failed);
-    } catch {
-      setError(t.failed);
-    }
-    setBusy(false);
-  }
-  const create = kind === "register";
+/** Watch or continue, and save. The lists stay in this browser. */
+export function TitleActions({ t, title }: { t: Words; title: Title }) {
+  const lists = useLists();
+  const watched = lists.watched[title.id];
+  const saved = !!lists.saved[title.id];
   return (
-    <form className="form" method="post" onSubmit={send}>
-      <h1>{t[kind]}</h1>
-      {error && <p className="notice bad" role="alert">{error}</p>}
-      <label>{t.username}
-        <input name="username" autoComplete="username" required minLength={3} maxLength={30} autoCapitalize="none" />
-        {create && <small>{t.usernameHelp}</small>}
-      </label>
-      <label>{t.password}
-        <input name="password" type="password" autoComplete={create ? "new-password" : "current-password"} required minLength={8} maxLength={200} />
-        {create && <small>{t.passwordHelp}</small>}
-      </label>
-      <button className="button" disabled={busy}>{t[kind]}</button>
-      <p>{create ? t.haveAccount : t.noAccount} <Link href={create ? "/login" : "/register"} prefetch={false}>{create ? t.login : t.register}</Link></p>
-    </form>
-  );
-}
-
-type Mine = { favorite: boolean; score: number | null; episode: number | null };
-
-/** Save, rating and "continue" on the page of a title. */
-export function TitleActions({ t, id }: { t: Words; id: number }) {
-  const user = useCookie("user");
-  const [mine, setMine] = useState<Mine | null>(null);
-  const [votes, setVotes] = useState<{ score: number | null; votes: number } | null>(null);
-  const [changes, setChanges] = useState(0);
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    api(`titles/${id}/rating`).then((r) => (r.ok ? r.json() : null)).then(setVotes).catch(() => {});
-  }, [id, changes]);
-  useEffect(() => {
-    if (user) api(`titles/${id}/mine`).then((r) => (r.ok ? r.json() : null)).then(setMine).catch(() => {});
-  }, [id, user]);
-  async function change(path: string, method: string, next: Partial<Mine>, data?: object) {
-    const response = await api(path, method, data).catch(() => null);
-    setError(!response?.ok);
-    if (!response?.ok) return;
-    setMine((old) => old && { ...old, ...next });
-    setChanges((n) => n + 1);
-  }
-  return (
-    <div className="stack">
-      <div className="actions">
-        <Link className="button" href={`/watch/${id}/${mine?.episode ?? 1}`} prefetch={false}>
-          {mine?.episode ? `${t.continue} ${mine.episode}` : t.watch}
-        </Link>
-        {mine && (
-          <button className="button quiet" onClick={() => change(`favorites/${id}`, mine.favorite ? "DELETE" : "PUT", { favorite: !mine.favorite })}>
-            {mine.favorite ? t.saved : t.save}
-          </button>
-        )}
-        {votes && <p>{votes.votes ? `${t.rating}: ${votes.score}/10 (${votes.votes} ${t.votes})` : t.noVotes}</p>}
-      </div>
-      {error && <p className="notice bad" role="alert">{t.failed}</p>}
-      {mine && (
-        <fieldset className="stars">
-          <legend>{t.yourRating}</legend>
-          {Array.from({ length: 10 }, (_, i) => i + 1).map((score) => (
-            <button key={score} aria-pressed={mine.score === score} onClick={() => change(`ratings/${id}`, "PUT", { score }, { score })}>{score}</button>
-          ))}
-        </fieldset>
-      )}
-      {!user && <p className="soft"><Link href="/login" prefetch={false}>{t.loginFirst}</Link></p>}
+    <div className="actions">
+      <Link className="button" href={`/watch/${title.id}/${watched?.episode ?? 1}`} prefetch={false}>
+        {watched ? `${t.continue} ${watched.episode}` : t.watch}
+      </Link>
+      <button className="button quiet" aria-pressed={saved} onClick={() => toggleSaved(title)}>
+        {saved ? t.saved : t.save}
+      </button>
     </div>
   );
 }
 
 export function MyList({ t, brand }: { t: Words; brand: string }) {
-  const [data, setData] = useState<{ name: string; recent: Title[]; saved: Title[] } | null>(null);
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    (async () => {
-      const response = await fetch("/me/data");
-      if (response.status === 401) {
-        await api("logout", "POST");
-        return location.assign("/login");
-      }
-      if (!response.ok) throw new Error();
-      setData(await response.json());
-    })().catch(() => setError(true));
-  }, []);
-  if (error) return <p className="notice bad" role="alert">{t.failed}</p>;
-  const lists = data ? ([["recent", t.recent, t.emptyRecent], ["saved", t.savedTitles, t.emptySaved]] as const) : [];
+  const lists = useLists();
+  const newest = <T extends { time: number }>(items: Record<number, T>) => Object.values(items).sort((a, b) => b.time - a.time);
+  const parts = [
+    { key: "watched", title: t.recent, empty: t.emptyRecent, items: newest(lists.watched) },
+    { key: "saved", title: t.savedTitles, empty: t.emptySaved, items: newest(lists.saved) },
+  ];
   return (
-    <div className="body" aria-busy={!data}>
-      <div className="actions">
-        <h1>{data?.name ?? t.account}</h1>
-        <button className="button quiet" onClick={() => api("logout", "POST").then(() => location.assign("/"))}>{t.logout}</button>
-      </div>
-      {lists.map(([key, title, empty]) => (
-        <section key={key}>
-          <h2>{title}</h2>
-          {data?.[key].length ? <Shelf titles={data[key]} brand={brand} /> : <p className="soft">{empty}</p>}
+    <div className="body">
+      <header className="stack">
+        <h1>{t.account}</h1>
+        <p className="soft">{t.localNote}</p>
+      </header>
+      {parts.map((part) => (
+        <section key={part.key}>
+          <h2>{part.title}</h2>
+          {part.items.length ? <Shelf titles={part.items} brand={brand} /> : <p className="soft">{part.empty}</p>}
         </section>
       ))}
     </div>
@@ -171,21 +82,25 @@ export function MyList({ t, brand }: { t: Words; brand: string }) {
 }
 
 export function ReportForm({ t, title }: { t: Words; title: number | null }) {
-  const [state, setState] = useState<"" | "busy" | "sent" | "bad">("");
+  const [state, setState] = useState<"" | "busy" | "sent" | "bad" | "many">("");
   const [kind, setKind] = useState(title ? "broken" : "other");
   if (state === "sent") return <p className="notice" role="status">{t.sent}</p>;
   async function send(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = { ...Object.fromEntries(new FormData(event.currentTarget)), title };
     setState("busy");
-    const response = await api("reports", "POST", data).catch(() => null);
-    setState(response?.ok ? "sent" : "bad");
+    const response = await fetch("/api/report", {
+      method: "POST", body: JSON.stringify(data), headers: { "Content-Type": "application/json" },
+    }).catch(() => null);
+    setState(response?.ok ? "sent" : response?.status === 429 ? "many" : "bad");
   }
   return (
     <form className="form wide" method="post" onSubmit={send}>
       <h1>{t.report}</h1>
       <p>{t.reportHelp}</p>
-      {state === "bad" && <p className="notice bad" role="alert">{t.failed}</p>}
+      {(state === "bad" || state === "many") && (
+        <p className="notice bad" role="alert">{state === "many" ? t.too_many_attempts : t.failed}</p>
+      )}
       <label>{t.kind}
         <select name="kind" value={kind} onChange={(event) => setKind(event.target.value)}>
           <option value="broken">{t.broken}</option>
@@ -201,3 +116,4 @@ export function ReportForm({ t, title }: { t: Words; title: number | null }) {
     </form>
   );
 }
+

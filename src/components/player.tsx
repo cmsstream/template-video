@@ -1,16 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { Stream } from "@/lib/site";
+import { progressOf, saveProgress } from "@/lib/local";
+import type { Stream, Title } from "@/lib/site";
 import type { Words } from "@/lib/text";
-import { api, useCookie } from "./visitor";
 
-type Props = { t: Words; streams: Stream[]; title: number; episode: number };
+type Props = { t: Words; streams: Stream[]; title: Title; episode: number };
 
 export function Player({ t, streams, title, episode }: Props) {
   const [index, setIndex] = useState(0);
   const [broken, setBroken] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
-  const user = useCookie("user");
   const stream = streams[index];
   const isVideo = stream?.format === "hls" || stream?.format === "mp4";
 
@@ -39,26 +38,24 @@ export function Player({ t, streams, title, episode }: Props) {
     return () => { gone = true; stop(); };
   }, [stream, isVideo]);
 
-  // Continue at the saved position, then save it each 15 seconds and at a pause.
+  // The episode goes into "Continue to watch" now. The position is saved each 15 seconds and at a pause.
   useEffect(() => {
+    const old = progressOf(title.id);
+    saveProgress(title, episode, old?.episode === episode ? old.position : 0);
     const player = video.current;
-    if (!player || !user || !isVideo) return;
+    if (!player || !isVideo) return;
     let last = Date.now();
-    const save = () => {
-      last = Date.now();
-      api(`history/${title}`, "PUT", { episode, position: Math.floor(player.currentTime) }).catch(() => {});
-    };
+    const save = () => { last = Date.now(); saveProgress(title, episode, Math.floor(player.currentTime)); };
     const tick = () => { if (Date.now() - last > 15_000) save(); };
-    api(`titles/${title}/mine`).then((r) => (r.ok ? r.json() : null)).then((mine) => {
-      if (mine?.episode !== episode || mine.position < 5 || player.currentTime > 5) return;
-      const go = () => { if (!player.duration || mine.position < player.duration - 30) player.currentTime = mine.position; };
+    if (old?.episode === episode && old.position > 5) {
+      const go = () => { if (!player.duration || old.position < player.duration - 30) player.currentTime = old.position; };
       if (player.readyState) go();
       else player.addEventListener("loadedmetadata", go, { once: true });
-    }).catch(() => {});
+    }
     player.addEventListener("timeupdate", tick);
     player.addEventListener("pause", save);
     return () => { player.removeEventListener("timeupdate", tick); player.removeEventListener("pause", save); };
-  }, [user, title, episode, isVideo]);
+  }, [title, episode, isVideo]);
 
   if (!stream) return <div className="screen"><p>{t.noVideo}</p></div>;
   return (

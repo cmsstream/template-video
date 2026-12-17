@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { hostOf, loadSite } from "@/lib/site";
 
 // The Cloudflare Worker reads X-Site-Cache and keeps the page this number of seconds.
-const PRIVATE = /^\/(api|login|register|me|report|health)(\/|$)/;
+const PRIVATE = /^\/(api|me|report|health)(\/|$)/;
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;

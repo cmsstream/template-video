@@ -2,10 +2,9 @@
 import { useEffect, useState } from "react";
 import type { Ad } from "@/lib/site";
 import type { Words } from "@/lib/text";
-import { api } from "./visitor";
 
 let country: Promise<string> | undefined;
-const getCountry = () => (country ??= api("country").then((r) => r.json()).then((data) => data.country).catch(() => ""));
+const getCountry = () => (country ??= fetch("/api/country").then((r) => r.json()).then((data) => data.country).catch(() => ""));
 
 /** The ads that this visitor can see: device and country. The pages are the same for all, so the browser decides. */
 function useAds(ads: Ad[] | undefined, places: string[]) {

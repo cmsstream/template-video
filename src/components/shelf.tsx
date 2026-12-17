@@ -2,18 +2,21 @@ import Link from "next/link";
 import { label } from "@/lib/color";
 import type { Title } from "@/lib/site";
 
-export const Cover = ({ title, first = false }: { title: Title; first?: boolean }) =>
+type Card = Pick<Title, "id" | "name" | "cover" | "color" | "year">;
+
+export const Cover = ({ title, first = false }: { title: Card; first?: boolean }) =>
   title.cover ? (
     <img className="cover" src={title.cover} alt="" width={230} height={320} loading={first ? "eager" : "lazy"} />
   ) : (
     <div className="cover" />
   );
 
-export const Shelf = ({ titles, brand }: { titles: Title[]; brand: string }) => (
+type ShelfProps = { titles: Card[]; brand: string; link?: (id: number) => string };
+export const Shelf = ({ titles, brand, link = (id) => `/title/${id}` }: ShelfProps) => (
   <ul className="shelf">
     {titles.map((title) => (
       <li key={title.id}>
-        <Link href={`/title/${title.id}`} prefetch={false} style={label(title.color, brand)}>
+        <Link href={link(title.id)} prefetch={false} style={label(title.color, brand)}>
           <Cover title={title} />
           <strong dir="auto">{title.name}</strong>
           <span>{title.year ?? ""}</span>

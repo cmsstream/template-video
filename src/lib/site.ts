@@ -7,11 +7,12 @@ export type Ad = {
 export type Site = {
   host: string; name: string; category: string; age_group: "all" | "18"; language: "en" | "fr" | "ar";
   description: string; logo_url: string; icon_url: string; color: string; dark: boolean; contact: string;
-  legal: string; shows_ads: boolean; ads?: Ad[]; backend: { url: string; key: string; website: number };
+  legal: string; shows_ads: boolean; ads?: Ad[];
+  search: { api: "anilist"; adult: boolean; hidden: number[] } | null;
 };
 export type Title = {
   id: number; name: string; category: string; cover: string | null; color: string | null; year: number | null;
-  format: string | null; status: string | null; genres: string[] | null; score: number | null; episodes: number | null;
+  format: string | null; status: string | null; genres: string[] | null; score: number | null; popularity?: number | null; episodes: number | null;
   names?: Record<string, string> | null; description?: string | null; banner?: string | null;
 };
 export type Stream = { format: "hls" | "mp4" | "embed" | "link"; url: string; language: string; test: boolean };

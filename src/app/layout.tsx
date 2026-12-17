@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Alexandria } from "next/font/google";
-import Link from "next/link";
 import { AdPlace, ClickAds } from "@/components/ads";
-import { AccountLink, AgeGate } from "@/components/visitor";
+import Link from "next/link";
+import { AgeGate } from "@/components/visitor";
 import { inkOn } from "@/lib/color";
 import { getSite } from "@/lib/site";
 import { words } from "@/lib/text";
@@ -42,7 +42,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
             <input type="search" name="q" aria-label={t.searchFor} placeholder={t.searchFor} minLength={2} maxLength={100} required />
             <button>{t.find}</button>
           </form>
-          <nav><AccountLink t={t} /></nav>
+          <nav><Link href="/me" prefetch={false}>{t.account}</Link></nav>
         </header>
         <AdPlace t={t} ads={site.ads} place="header" />
         <main>{children}</main>
