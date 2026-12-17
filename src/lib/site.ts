@@ -1,13 +1,16 @@
 import { headers } from "next/headers";
 
 export type Ad = {
-  id: number; place: "header" | "content" | "player" | "footer" | "episode_click" | "video_click"; device: "all" | "phone" | "computer";
-  countries: string[]; per_day: number; gap: number; code: string; url: string; width: number; height: number;
+  id: number; kind: "place" | "page" | "link" | "video" | "push";
+  place: "header" | "content" | "player" | "footer" | "page" | "episode_click" | "video_click" | "video_start";
+  device: "all" | "phone" | "computer"; countries: string[]; per_day: number; gap: number; code: string; url: string;
+  width: number; height: number; location: "head" | "body"; skip: number; file: { name: string; content: string } | null;
 };
+export type Verification = { kind: "meta" | "file"; name: string; content: string };
 export type Site = {
   host: string; name: string; category: string; age_group: "all" | "18"; language: "en" | "fr" | "ar";
   description: string; logo_url: string; icon_url: string; color: string; dark: boolean; contact: string;
-  legal: string; shows_ads: boolean; ads?: Ad[];
+  legal: string; shows_ads: boolean; ads?: Ad[]; verify?: Verification[];
   search: { api: "anilist"; adult: boolean; hidden: number[] } | null;
 };
 export type Title = {

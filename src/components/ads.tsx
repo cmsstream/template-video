@@ -7,7 +7,7 @@ let country: Promise<string> | undefined;
 const getCountry = () => (country ??= fetch("/api/country").then((r) => r.json()).then((data) => data.country).catch(() => ""));
 
 /** The ads that this visitor can see: device and country. The pages are the same for all, so the browser decides. */
-function useAds(ads: Ad[] | undefined, places: string[]) {
+export function useAds(ads: Ad[] | undefined, places: string[]) {
   const [shown, setShown] = useState<Ad[]>([]);
   const key = places.join();
   useEffect(() => {
@@ -44,7 +44,7 @@ export function AdPlace({ t, ads, place }: { t: Words; ads?: Ad[]; place: Ad["pl
 type Memory = Record<string, { day: string; count: number; last: number }>;
 
 /** Count one ad for this visitor. Return false if the limit is reached. */
-function allowed(ad: Ad) {
+export function allowed(ad: Ad) {
   try {
     const memory: Memory = JSON.parse(localStorage.getItem("ads") ?? "{}");
     const day = new Date().toISOString().slice(0, 10);
@@ -70,6 +70,23 @@ export function ClickAds({ ads }: { ads?: Ad[] }) {
     };
     document.addEventListener("click", click, true);
     return () => document.removeEventListener("click", click, true);
+  }, [shown]);
+  return null;
+}
+
+/** Scripts of the networks that run in the page: popunder, social bar, in-page push, push. Only the admin adds them. */
+export function PageScripts({ ads }: { ads?: Ad[] }) {
+  const shown = useAds(ads, ["page"]);
+  useEffect(() => {
+    const added: Node[] = [];
+    for (const ad of shown) {
+      const target = ad.location === "head" ? document.head : document.body;
+      // A fragment from createContextualFragment runs its <script> elements, as the network expects.
+      const fragment = document.createRange().createContextualFragment(ad.code);
+      added.push(...fragment.childNodes);
+      target.appendChild(fragment);
+    }
+    return () => added.forEach((node) => node.parentNode?.removeChild(node));
   }, [shown]);
   return null;
 }

@@ -30,7 +30,7 @@ export default async function Watch(props: Props) {
   const data = await catalog<{ streams: Stream[] }>(site, `titles/${title.id}/streams/${episode}`);
   return (
     <div className="stack" style={label(title.color, site.color)}>
-      <Player key={`${title.id}-${episode}`} t={t} streams={data?.streams ?? []} title={title} episode={episode} />
+      <Player key={`${title.id}-${episode}`} t={t} streams={data?.streams ?? []} title={title} episode={episode} ads={site.ads} />
       <AdPlace t={t} ads={site.ads} place="player" />
       <header>
         <h1>{title.name}</h1>

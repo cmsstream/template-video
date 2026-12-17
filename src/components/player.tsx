@@ -1,12 +1,17 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { progressOf, saveProgress } from "@/lib/local";
-import type { Stream, Title } from "@/lib/site";
+import type { Ad, Stream, Title } from "@/lib/site";
+import { allowed, useAds } from "./ads";
+import { VideoAd } from "./video-ad";
 import type { Words } from "@/lib/text";
 
-type Props = { t: Words; streams: Stream[]; title: Title; episode: number };
+type Props = { t: Words; streams: Stream[]; title: Title; episode: number; ads?: Ad[] };
 
-export function Player({ t, streams, title, episode }: Props) {
+export function Player({ t, streams, title, episode, ads }: Props) {
+  const videoAds = useAds(ads, ["video_start"]);
+  const [adDone, setAdDone] = useState(false);
+  const [adToShow, setAdToShow] = useState<Ad | null | undefined>(undefined);
   const [index, setIndex] = useState(0);
   const [broken, setBroken] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
@@ -57,7 +62,16 @@ export function Player({ t, streams, title, episode }: Props) {
     return () => { player.removeEventListener("timeupdate", tick); player.removeEventListener("pause", save); };
   }, [title, episode, isVideo]);
 
+  // One video ad before the episode, if the limits of the visitor permit it.
+  useEffect(() => {
+    if (adToShow !== undefined || !videoAds.length) return;
+    setAdToShow(videoAds.find((ad) => allowed(ad)) ?? null);
+  }, [videoAds, adToShow]);
+
   if (!stream) return <div className="screen"><p>{t.noVideo}</p></div>;
+  if (isVideo && adToShow && !adDone) {
+    return <div className="screen"><VideoAd t={t} ad={adToShow} onDone={() => setAdDone(true)} /></div>;
+  }
   return (
     <>
       <div className="screen">

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Alexandria } from "next/font/google";
-import { AdPlace, ClickAds } from "@/components/ads";
+import { AdPlace, ClickAds, PageScripts } from "@/components/ads";
 import Link from "next/link";
 import { AgeGate } from "@/components/visitor";
 import { inkOn } from "@/lib/color";
@@ -18,7 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
     description: site.description,
     icons: site.icon_url ? { icon: site.icon_url } : undefined,
     openGraph: { siteName: site.name, type: "website", locale: site.language },
-    other: site.age_group === "18" ? { rating: "adult" } : undefined,
+    other: {
+      ...(site.age_group === "18" ? { rating: "adult" } : {}),
+      // Verification of the ad networks: <meta name="..." content="...">
+      ...Object.fromEntries((site.verify ?? []).filter((v) => v.kind === "meta").map((v) => [v.name, v.content])),
+    },
   };
 }
 
@@ -48,6 +52,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <main>{children}</main>
         <AdPlace t={t} ads={site.ads} place="footer" />
         <ClickAds ads={site.ads} />
+        <PageScripts ads={site.ads} />
         <footer className="foot">
           <p>{site.name}</p>
           <Link href="/report" prefetch={false}>{t.report}</Link>
