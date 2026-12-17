@@ -1,0 +1,8 @@
+{
+  "name": "template-video",
+  "private": true,
+  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "check": "tsc --noEmit" },
+  "engines": { "node": ">=20.9" },
+  "dependencies": { "hls.js": "^1.7.5", "next": "^16.5.2", "react": "^19.3.1", "react-dom": "^19.3.1" },
+  "devDependencies": { "@types/node": "^20", "@types/react": "^19", "@types/react-dom": "^19", "typescript": "^5" }
+}
