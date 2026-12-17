@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import { BrowserSearch } from "@/components/browser-search";
 import { Pages, Shelf } from "@/components/shelf";
 import { catalog, getSite, number, type TitleList } from "@/lib/site";
-import { words } from "@/lib/text";
+import { wordsFor } from "@/lib/text";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: words[(await getSite()).language].search, robots: { index: false } };
+  return { title: wordsFor((await getSite()).language).search, robots: { index: false } };
 }
 
 type Props = { searchParams: Promise<{ q?: string | string[]; page?: string }> };
 
 export default async function Search({ searchParams }: Props) {
   const site = await getSite();
-  const t = words[site.language];
+  const t = wordsFor(site.language);
   const query = await searchParams;
   const q = String(query.q ?? "").trim().slice(0, 100);
   const page = number(query.page, 100) ?? 1;

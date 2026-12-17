@@ -6,7 +6,7 @@ import { Episodes } from "@/components/episodes";
 import { Player } from "@/components/player";
 import { label } from "@/lib/color";
 import { catalog, getSite, number, type Stream, type Title } from "@/lib/site";
-import { words } from "@/lib/text";
+import { wordsFor } from "@/lib/text";
 
 type Props = { params: Promise<{ id: string; number: string }> };
 
@@ -17,7 +17,7 @@ async function load({ params }: Props) {
   const site = await getSite();
   const title = id && episode && (await catalog<Title>(site, `titles/${id}`));
   if (!title || !episode || episode > (title.episodes || 1)) notFound();
-  return { site, title, episode, t: words[site.language] };
+  return { site, title, episode, t: wordsFor(site.language) };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

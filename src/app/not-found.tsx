@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { getSite } from "@/lib/site";
-import { words } from "@/lib/text";
+import { wordsFor } from "@/lib/text";
 
 export default async function NotFound() {
-  const t = words[(await getSite()).language];
+  const t = wordsFor((await getSite()).language);
   return <div className="stack start"><h1>{t.lost}</h1><Link className="button" href="/">{t.goHome}</Link></div>;
 }

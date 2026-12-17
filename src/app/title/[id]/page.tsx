@@ -6,7 +6,7 @@ import { Cover } from "@/components/shelf";
 import { TitleActions } from "@/components/visitor";
 import { label } from "@/lib/color";
 import { catalog, getSite, number, type Title } from "@/lib/site";
-import { words } from "@/lib/text";
+import { wordsFor } from "@/lib/text";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -29,7 +29,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function TitlePage(props: Props) {
   const { site, title } = await load(props);
-  const t = words[site.language];
+  const t = wordsFor(site.language);
   const others = [...new Set(Object.values(title.names ?? {}))].filter((name) => name !== title.name);
   return (
     <article className="title-page" style={label(title.color, site.color)}>

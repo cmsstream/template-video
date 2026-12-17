@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AgeGate } from "@/components/visitor";
 import { inkOn } from "@/lib/color";
 import { getSite } from "@/lib/site";
-import { words } from "@/lib/text";
+import { wordsFor } from "@/lib/text";
 import "./globals.css";
 
 const font = Alexandria({ subsets: ["latin", "arabic"], variable: "--font", display: "swap" });
@@ -32,7 +32,7 @@ export async function generateViewport(): Promise<Viewport> {
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const site = await getSite();
-  const t = words[site.language];
+  const t = wordsFor(site.language);
   const colors = { "--brand": site.color, "--brand-ink": inkOn(site.color) } as React.CSSProperties;
   return (
     <html lang={site.language} dir={site.language === "ar" ? "rtl" : "ltr"} data-theme={site.dark ? "dark" : "light"} className={font.variable} style={colors}>

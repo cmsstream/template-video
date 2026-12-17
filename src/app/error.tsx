@@ -1,9 +1,9 @@
 "use client";
-import { words } from "@/lib/text";
+import { wordsFor } from "@/lib/text";
 
 export default function Failed() {
   const language = typeof document === "undefined" ? "en" : document.documentElement.lang;
-  const t = words[language as keyof typeof words] ?? words.en;
+  const t = wordsFor(language);
   return (
     <div className="stack start">
       <h1>{t.broke}</h1>

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { getSite } from "@/lib/site";
-import { words } from "@/lib/text";
+import { wordsFor } from "@/lib/text";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: words[(await getSite()).language].legal, alternates: { canonical: "/legal" } };
+  return { title: wordsFor((await getSite()).language).legal, alternates: { canonical: "/legal" } };
 }
 
 export default async function Legal() {
   const site = await getSite();
-  const t = words[site.language];
+  const t = wordsFor(site.language);
   return (
     <div className="stack">
       <h1>{t.legal}</h1>

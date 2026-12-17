@@ -60,3 +60,6 @@ const ar: Words = {
   too_many_attempts: "محاولات كثيرة. انتظر 15 دقيقة.", failed: "لم ينجح ذلك. حاول مرة أخرى.",
 };
 export const words = { en, fr, ar };
+
+/** The texts of a language. A language that this template does not have shows English. */
+export const wordsFor = (language: string): Words => (words as Record<string, Words>)[language] ?? en;

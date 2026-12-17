@@ -4,7 +4,7 @@ import { AdPlace } from "@/components/ads";
 import { Cover, Pages, Shelf } from "@/components/shelf";
 import { label } from "@/lib/color";
 import { browse, getSite, number } from "@/lib/site";
-import { words } from "@/lib/text";
+import { wordsFor } from "@/lib/text";
 
 type Props = { searchParams: Promise<{ page?: string }> };
 
@@ -15,7 +15,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function Home({ searchParams }: Props) {
   const site = await getSite();
-  const t = words[site.language];
+  const t = wordsFor(site.language);
   const page = number((await searchParams).page, 100) ?? 1;
   const list = await browse(site, page);
   if (!list?.titles.length) return <><h1>{site.name}</h1><p className="notice">{t.noCatalog}</p></>;
